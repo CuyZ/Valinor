@@ -274,18 +274,36 @@ final class KeyConverterMappingTest extends IntegrationTestCase
         }
     }
 
-    public function test_numeric_source_key_with_identity_conversion_does_not_spuriously_collide(): void
+    public function test_key_collision_with_unchanged_key_given_first_is_caught_in_mapping_error(): void
     {
         try {
-            $result = $this->mapperBuilder()
+            $this->mapperBuilder()
+                ->registerKeyConverter(fn (string $key): string => strtolower($key))
+                ->mapper()
+                ->map('array{foo: string}', ['foo' => 'first', 'FOO' => 'second']);
+
+            self::fail('No mapping error when one was expected');
+        } catch (MappingError $error) {
+            $this->assertMappingErrors($error, [
+                'FOO' => '[keys_collision] Collision between keys `foo` and `FOO`.',
+            ]);
+        }
+    }
+
+    public function test_key_collision_with_unchanged_numeric_key_given_first_is_caught_in_mapping_error(): void
+    {
+        try {
+            $this->mapperBuilder()
                 ->registerKeyConverter(fn (string $key): string => $key === 'custom' ? '0' : $key)
                 ->mapper()
-                ->map('array{0: string}', [0 => 'overridden', 'custom' => 'kept']);
-        } catch (MappingError $error) {
-            $this->mappingFail($error);
-        }
+                ->map('array{0: string}', [0 => 'first', 'custom' => 'second']);
 
-        self::assertSame('kept', $result[0]);
+            self::fail('No mapping error when one was expected');
+        } catch (MappingError $error) {
+            $this->assertMappingErrors($error, [
+                'custom' => '[keys_collision] Collision between keys `0` and `custom`.',
+            ]);
+        }
     }
 
     public function test_key_converter_with_no_parameter_throws_exception(): void

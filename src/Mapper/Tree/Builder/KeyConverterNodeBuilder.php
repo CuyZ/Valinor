@@ -150,13 +150,10 @@ final class KeyConverterNodeBuilder implements NodeBuilder
                 if (isset($attributeSources[$convertedKey])) {
                     $superfluousKeys[$convertedKey] = null;
                 } elseif (array_key_exists($convertedKey, $nameMap)) {
-                    $errors[(string)$key] = new KeysCollision($nameMap[$convertedKey], $convertedKey);
+                    $errors[(string)$key] = new KeysCollision($nameMap[$convertedKey], (string)$key);
                 } else {
                     $newValue[$convertedKey] = $value;
-
-                    if ($convertedKey !== (string)$key) {
-                        $nameMap[$convertedKey] = (string)$key;
-                    }
+                    $nameMap[$convertedKey] = (string)$key;
                 }
             } catch (Exception $exception) {
                 if (! $exception instanceof Message) {
