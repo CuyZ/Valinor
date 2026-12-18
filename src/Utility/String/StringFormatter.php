@@ -7,11 +7,17 @@ namespace CuyZ\Valinor\Utility\String;
 use IntlException;
 use MessageFormatter;
 
+use function array_map;
 use function class_exists;
+use function htmlspecialchars;
+use function htmlspecialchars_decode;
 use function intl_get_error_message;
 use function preg_match;
 use function preg_quote;
 use function preg_replace;
+
+use const ENT_NOQUOTES;
+use const ENT_SUBSTITUTE;
 
 /** @internal */
 final class StringFormatter
@@ -33,6 +39,8 @@ final class StringFormatter
      */
     private static function formatWithIntl(string $locale, string $body, array $parameters): string
     {
+        $parameters = array_map(self::replaceInvalidUtf8(...), $parameters);
+
         try {
             $formatted = MessageFormatter::formatMessage($locale, $body, $parameters);
 
@@ -44,6 +52,12 @@ final class StringFormatter
         } catch (IntlException $e) {
             throw new StringFormatterError($body, $e->getMessage(), $e);
         }
+    }
+
+    private static function replaceInvalidUtf8(string $value): string
+    {
+        // `mb_scrub()` is not used because the `mbstring` extension may be missing.
+        return htmlspecialchars_decode(htmlspecialchars($value, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8'), ENT_NOQUOTES);
     }
 
     /**
