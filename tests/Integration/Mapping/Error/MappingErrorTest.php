@@ -6,6 +6,7 @@ namespace CuyZ\Valinor\Tests\Integration\Mapping\Error;
 
 use CuyZ\Valinor\Mapper\MappingError;
 use CuyZ\Valinor\Tests\Integration\IntegrationTestCase;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 final class MappingErrorTest extends IntegrationTestCase
 {
@@ -26,6 +27,15 @@ final class MappingErrorTest extends IntegrationTestCase
             'array{foo: string, bar: int}',
             ['foo' => 42, 'bar' => 'some string']
         );
+    }
+
+    #[RequiresPhpExtension('intl')]
+    public function test_invalid_utf8_source_value_is_reported_as_mapping_error(): void
+    {
+        $this->expectException(MappingError::class);
+        $this->expectExceptionMessage("Could not map type `array{id: int}`. An error occurred at path id: Value '\u{FFFD}1' is not a valid integer.");
+
+        $this->mapperBuilder()->mapper()->map('array{id: int}', ['id' => "\xB1\x31"]);
     }
 
     public function test_type_and_source_are_accessible_from_the_mapping_error(): void
