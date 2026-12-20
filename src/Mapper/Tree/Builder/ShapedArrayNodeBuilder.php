@@ -10,8 +10,11 @@ use CuyZ\Valinor\Mapper\Tree\Exception\UnexpectedKeyInSource;
 use CuyZ\Valinor\Mapper\Tree\Shell;
 use CuyZ\Valinor\Type\CompositeTraversableType;
 use CuyZ\Valinor\Type\Types\MixedType;
+use CuyZ\Valinor\Type\Types\NullType;
+use CuyZ\Valinor\Type\Types\ScalarConcreteType;
 use CuyZ\Valinor\Type\Types\ShapedArrayType;
 use CuyZ\Valinor\Type\Types\ShapedListType;
+use CuyZ\Valinor\Type\Types\UnionType;
 use CuyZ\Valinor\Type\Types\UnresolvableType;
 use CuyZ\Valinor\Type\VacantType;
 use CuyZ\Valinor\Utility\Polyfill;
@@ -30,6 +33,7 @@ final class ShapedArrayNodeBuilder implements NodeBuilder
 {
     public function __construct(
         private HttpRequestNodeBuilder $httpRequestNodeBuilder,
+        private ConverterContainer $converterContainer,
     ) {}
 
     public function build(Shell $shell): Node
@@ -192,6 +196,20 @@ final class ShapedArrayNodeBuilder implements NodeBuilder
         $emptyNonTraversable = $value === [] && ! $elementIsTraversable;
 
         if ($alreadyShaped || $emptyNonTraversable) {
+            return $shell;
+        }
+
+        // With both options enabled, an array of unrelated keys can describe
+        // a missing nullable scalar. Keep wrapping arrays for nested objects
+        // and collections, or when a converter may consume the whole array.
+        if (is_array($value)
+            && $shell->allowSuperfluousKeys
+            && $shell->allowUndefinedValues
+            && $this->converterContainer->converters() === []
+            && $element->attributes()->filter(ConverterContainer::filterConverterAttributes(...))->count() === 0
+            && $element->type()->accepts(null)
+            && $element->type()->matches(new UnionType(ScalarConcreteType::get(), NullType::get()))
+        ) {
             return $shell;
         }
 
