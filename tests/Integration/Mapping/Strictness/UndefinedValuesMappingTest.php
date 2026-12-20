@@ -9,6 +9,8 @@ use CuyZ\Valinor\Tests\Integration\IntegrationTestCase;
 use PHPUnit\Framework\Attributes\TestWith;
 use stdClass;
 
+use function count;
+
 final class UndefinedValuesMappingTest extends IntegrationTestCase
 {
     #[TestWith(['type' => 'array{foo: string, bar: array<string>}', 'value' => ['foo' => 'foo'], 'expected' => ['foo' => 'foo', 'bar' => []]])]
@@ -40,6 +42,48 @@ final class UndefinedValuesMappingTest extends IntegrationTestCase
                 ->map(stdClass::class, null);
 
             self::expectNotToPerformAssertions();
+        } catch (MappingError $error) {
+            $this->mappingFail($error);
+        }
+    }
+
+    public function test_superfluous_keys_do_not_supply_a_missing_nullable_scalar(): void
+    {
+        $class = new class (null) {
+            public function __construct(public ?string $name) {}
+        };
+
+        try {
+            $result = $this->mapperBuilder()
+                ->allowUndefinedValues()
+                ->allowSuperfluousKeys()
+                ->mapper()
+                ->map($class::class, ['other' => 42]);
+
+            self::assertNull($result->name);
+        } catch (MappingError $error) {
+            $this->mappingFail($error);
+        }
+    }
+
+    public function test_single_nullable_scalar_still_accepts_an_array_through_a_converter(): void
+    {
+        $class = new class (null) {
+            public function __construct(public ?int $size) {}
+        };
+
+        try {
+            $result = $this->mapperBuilder()
+                ->allowUndefinedValues()
+                ->allowSuperfluousKeys()
+                ->registerConverter(
+                    /** @param list<string> $value */
+                    static fn (array $value): int => count($value),
+                )
+                ->mapper()
+                ->map($class::class, ['a', 'b']);
+
+            self::assertSame(2, $result->size);
         } catch (MappingError $error) {
             $this->mappingFail($error);
         }

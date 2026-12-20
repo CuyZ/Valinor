@@ -106,6 +106,7 @@ final class Container
                     new KeyConverterNodeBuilder(
                         new ShapedArrayNodeBuilder(
                             new HttpRequestNodeBuilder(),
+                            $this->get(ConverterContainer::class),
                         ),
                         $this->get(FunctionDefinitionRepository::class),
                         $settings->keyConverters,
