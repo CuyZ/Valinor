@@ -47,7 +47,9 @@ final class UndefinedValuesMappingTest extends IntegrationTestCase
         }
     }
 
-    public function test_superfluous_keys_do_not_supply_a_missing_nullable_scalar(): void
+    #[TestWith([['other' => 42], null])]
+    #[TestWith(['Jane', 'Jane'])]
+    public function test_single_nullable_scalar_with_superfluous_keys(mixed $source, ?string $expected): void
     {
         $class = new class (null) {
             public function __construct(public ?string $name) {}
@@ -58,9 +60,9 @@ final class UndefinedValuesMappingTest extends IntegrationTestCase
                 ->allowUndefinedValues()
                 ->allowSuperfluousKeys()
                 ->mapper()
-                ->map($class::class, ['other' => 42]);
+                ->map($class::class, $source);
 
-            self::assertNull($result->name);
+            self::assertSame($expected, $result->name);
         } catch (MappingError $error) {
             $this->mappingFail($error);
         }
